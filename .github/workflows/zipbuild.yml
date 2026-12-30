@@ -1,0 +1,29 @@
+name: Zip se APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ludashi-smb.zip'
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: unzip -o ludashi-smb.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: bash .github/scripts/prepare-native-tools.sh
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - run: bash .github/scripts/prepare-steam-launcher.sh
+      - run: bash .github/scripts/prepare-gradle.sh
+      - run: bash gradlew assembleDebug -PappId=com.winlator.vanilla --no-daemon -Dorg.gradle.jvmargs=-Xmx3072m
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winlator-smb
+          path: app/build/outputs/apk/debug/*.apk
